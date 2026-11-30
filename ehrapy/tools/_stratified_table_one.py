@@ -122,7 +122,7 @@ def stratified_table_one(
 
     # tableone chokes on pandas Categorical dtype — cast the groupby + categorical columns to plain strings
     obs_for_tableone = target.obs.copy()
-    # a missing group stays missing, so that tableone leaves it out of the groups and tests instead of adding a "nan" group
+    # tableone treats a missing group label as missing: we want to have the same default behavior. This line does so, by avoiding a new group called "nan"
     group_values = obs_for_tableone[groupby]
     obs_for_tableone[groupby] = group_values.astype(str).where(group_values.notna(), None)
     for col in cats:
