@@ -105,3 +105,16 @@ def test_stratified_table_one_writes_h5ad(edata_mini, tmp_path):
 
     pd.testing.assert_frame_equal(table, edata_mini.uns["stratified_table_one"]["table"], check_index_type=False)
     assert table.loc[table["variable"] == "disease, n (%)", "level"].tolist() == ["A", "B", "C"]
+
+
+def test_stratified_table_one_stores_adjusted_pvalues(edata_mini):
+    columns = ["glucose", "weight", "disease"]
+    ep.tl.stratified_table_one(edata_mini, groupby="station", columns=columns, pval_adjust="bonferroni")
+
+    res = edata_mini.uns["stratified_table_one"]
+    table = res["table"]
+    shown = {
+        column: table.loc[table["variable"].str.startswith(f"{column}, "), "P-Value (adjusted)"].iloc[0]
+        for column in columns
+    }
+    assert res["pvalues"] == shown == {"glucose": "0.072", "weight": "0.604", "disease": "1.000"}
