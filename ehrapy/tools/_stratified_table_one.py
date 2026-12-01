@@ -57,6 +57,7 @@ def stratified_table_one(
     Args:
         edata: Central data object.
         groupby: Column in ``edata.obs`` to stratify by.
+            Observations with a missing value count in the `Overall` column only, not in a group or the tests.
         columns: Columns to include in the table. If `None`, all of ``edata.obs`` except ``groupby`` is used.
         categorical: Columns that contain categorical variables. If `None`, types are inferred.
         nonnormal: Continuous columns that should use a non-parametric test (Mann-Whitney U / Kruskal-Wallis) and report median [Q1, Q3] instead of mean (SD).
@@ -121,7 +122,9 @@ def stratified_table_one(
 
     # tableone chokes on pandas Categorical dtype — cast the groupby + categorical columns to plain strings
     obs_for_tableone = target.obs.copy()
-    obs_for_tableone[groupby] = obs_for_tableone[groupby].astype(str)
+    # tableone treats a missing group label as missing: we want to have the same default behavior. This line does so, by avoiding a new group called "nan"
+    group_values = obs_for_tableone[groupby]
+    obs_for_tableone[groupby] = group_values.astype(str).where(group_values.notna(), None)
     for col in cats:
         obs_for_tableone[col] = obs_for_tableone[col].astype(str)
 
@@ -154,11 +157,13 @@ def stratified_table_one(
         return f"{f:.3f}"
 
     # parse p-values into a plain dict so the plot fn doesn't need to re-parse the rendered table
+    # tableone reports adjusted p-values in their own column, without the unadjusted one
+    pvalue_column = "P-Value" if pval_adjust is None else "P-Value (adjusted)"
     pvalues: dict = {}
     for src in (t1.cont_table, t1.cat_table):
-        if src is None or "P-Value" not in src.columns:
+        if src is None or pvalue_column not in src.columns:
             continue
-        for idx, val in src["P-Value"].items():
+        for idx, val in src[pvalue_column].items():
             var = idx[0] if isinstance(idx, tuple) else idx
             formatted = _format_pval(val)
             if formatted is None:

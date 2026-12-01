@@ -6,6 +6,27 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### 🚀 Features
 
+- {func}`ep.tl.sofa <ehrapy.tools.sofa>` scores organ failure at every timepoint of longitudinal data with the SOFA score of Vincent et al. 1996, from the worst score of every organ over a window of timepoints, by default a day of hours, and stores the score and the score of every organ in `obsm` [@eroell](https://github.com/eroell)
+- {func}`ep.tl.sepsis3 <ehrapy.tools.sepsis3>` finds the onset of sepsis by the Sepsis-3 definition, a rise of the SOFA score by at least 2 points from 48 timepoints before to 24 after a suspected infection, from its lowest score, its first score or 0, and stores it in `obs` [@eroell](https://github.com/eroell)
+- {func}`ep.tl.kdigo <ehrapy.tools.kdigo>` stages acute kidney injury at every timepoint of longitudinal data by the creatinine and urine output criteria of KDIGO 2012, and stores the stage and the stages by creatinine and by urine output in `obsm`. [@eroell](https://github.com/eroell)
+- {func}`ep.tl.mark_events <ehrapy.tools.mark_events>` marks the timepoints at which any of a set of variables has a value, by presence, the number of variables or the sum or largest of their values, and stores the marker in `obsm` and the position of the first and last marked timepoint in `obs`; {func}`ep.tl.mark_sustained_events <ehrapy.tools.mark_sustained_events>` finds the marked timepoints from which events go on for a number of timepoints without a longer gap than a given one, and {func}`ep.tl.mark_paired_events <ehrapy.tools.mark_paired_events>` those of two kinds of events at which the other kind follows within a given number of timepoints; with their arguments set to `ricu`'s, these give the continuous antibiotic treatment and the suspected infection of YAIB's sepsis label [@eroell](https://github.com/eroell)
+- {func}`ep.pl.timeseries <ehrapy.plot.timeseries>` also plots values of every timepoint from `obsm` as steps, such as the scores of {func}`ep.tl.sofa <ehrapy.tools.sofa>` and {func}`ep.tl.kdigo <ehrapy.tools.kdigo>` or the predictions of a rolling task, events whose positions are columns of `obs` as dashed vertical lines, such as the Sepsis-3 onset, and `markers`, such as drug administrations or the markers of {func}`ep.tl.mark_events <ehrapy.tools.mark_events>`, as rows of ticks below every panel; `time_key` places the timepoints by a column of `tem`, such as hours, `var_names=[]` plots no variables, and labels of `tem` that are numbers are plotted on a numeric axis [@eroell](https://github.com/eroell)
+
+### 🐛 Bug Fixes
+
+- {func}`ep.tl.stratified_table_one <ehrapy.tools.stratified_table_one>` with `pval_adjust` stores the adjusted p-values in `uns`, so that {func}`ep.pl.stratified_table_one <ehrapy.plot.stratified_table_one>` shows them in the panel titles; before, it stored no p-values ([#1228](https://github.com/theislab/ehrapy/pull/1228)) [@chenyangsu](https://github.com/chenyangsu)
+- {func}`ep.pp.filter_observations <ehrapy.preprocessing.filter_observations>` applies criteria in `query` on `obs` columns also when `X`, or the given `layer`, is `None`, so that a cohort can be defined before any variables are set up; criteria on variables, `min_vars`, `max_vars` and `tem_names` need data and raise a `ValueError` without it, as does {func}`ep.pp.filter_features <ehrapy.preprocessing.filter_features>` ([#1216](https://github.com/theislab/ehrapy/pull/1216)) [@eroell](https://github.com/eroell)
+- {func}`ep.pp.pca <ehrapy.preprocessing.pca>` with `mask_var=None` uses all variables again with scanpy 1.13 ([#1221](https://github.com/theislab/ehrapy/pull/1221)) [@eroell](https://github.com/eroell)
+- {func}`ep.tl.stratified_table_one <ehrapy.tools.stratified_table_one>` leaves observations with a missing `groupby` value out of the groups and tests, as `tableone` does, instead of comparing them as a group named `nan` ([#1229](https://github.com/theislab/ehrapy/pull/1229)) [@chenyangsu](https://github.com/chenyangsu)
+
+### 📖 Documentation
+
+- Build the documentation with the configuration of [scverse-doc](https://github.com/scverse/scverse-doc), not only its theme, and link to anndata's documentation at its new address ([#1223](https://github.com/theislab/ehrapy/pull/1223)) [@eroell](https://github.com/eroell)
+
+## v0.16.0
+
+### 🚀 Features
+
 - {func}`ep.tl.comorbidity_index <ehrapy.tools.comorbidity_index>` scores every patient with the Charlson or Elixhauser comorbidity index from ICD-9-CM and ICD-10 codes, and from SNOMED codes through the ICD codes mapped to them, using the coding algorithms of Quan et al. 2005 with the Charlson, Quan 2011 or van Walraven weights, and stores the score and every comorbidity in `obs` ([#1161](https://github.com/theislab/ehrapy/pull/1161)) [@Zethson](https://github.com/Zethson)
 - {func}`ep.get.obs_df <ehrapy.get.obs_df>` and the functions that read variables through it, the survival and regression models, the causal estimators, {func}`ep.pl.scatter <ehrapy.plot.scatter>`, {func}`ep.pl.catplot <ehrapy.plot.catplot>` and {func}`ep.pl.ols <ehrapy.plot.ols>`, take variables of longitudinal 3D data at their first non-missing value, the baseline, or at another statistic over time passed to `obs_df` as `statistic` ([#1164](https://github.com/theislab/ehrapy/pull/1164)) [@Zethson](https://github.com/Zethson)
 
@@ -179,6 +200,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### 🧰 Maintenance
 
+- Require `ehrdata>=0.5.0` ([#1212](https://github.com/theislab/ehrapy/pull/1212)) [@eroell](https://github.com/eroell)
 - Run the imputation, causal inference and effect estimation tutorials in the notebook CI ([#1120](https://github.com/theislab/ehrapy/pull/1120)) [@sueoglu](https://github.com/sueoglu)
 - Update to cookiecutter-scverse v0.8.0, derive the version from git tags via hatch-vcs, and move the `dev` extra to a `dev` dependency group ([#1125](https://github.com/theislab/ehrapy/pull/1125)) [@Zethson](https://github.com/Zethson)
 - `import ehrapy` no longer loads the holoviews extensions, which now load on the first holoviews-backed plot, and no longer installs a global `SyntaxWarning` filter ([#1129](https://github.com/theislab/ehrapy/pull/1129)) [@Zethson](https://github.com/Zethson)
@@ -224,7 +246,6 @@ The anndata 0.13.0 release notes are worth a look: https://anndata.scverse.org/e
 - Drop AnnData compatibility in favour of an EHRData-only API ([#1069](https://github.com/theislab/ehrapy/pull/1069)) [@Zethson](https://github.com/Zethson)
 - Drop `leidenalg` flavor from {func}`ep.tl.leiden <ehrapy.tools.leiden>` (igraph only) ([#1072](https://github.com/theislab/ehrapy/pull/1072)) [@Zethson](https://github.com/Zethson)
 
-
 ## v0.14.0
 
 ### 🚀 Features
@@ -255,14 +276,12 @@ The anndata 0.13.0 release notes are worth a look: https://anndata.scverse.org/e
 - `ep.pp` normalization functions now work when using a `layer` and `.X` is `None` ([#1015](https://github.com/theislab/ehrapy/pull/1015)) [@agerardy](https://github.com/agerardy) [@eroell](https://github.com/eroell)
 - `ep.tl.rank_features_groups` can use `.obs` regardless of what is in `.X` or `.layers` ([#1015](https://github.com/theislab/ehrapy/pull/1015)) [@agerardy](https://github.com/agerardy) [@eroell](https://github.com/eroell)
 
-
 ### ⚠️ Modified
 
 - Update `qc_lab_metrics`([#1025](https://github.com/theislab/ehrapy/pull/1025)) [@eroell](https://github.com/eroell)
 - remove deprecated `ep.ad` (moved to `ehrdata`): `infer_feature_types`, `feature_type_overview`, `replace_feature_types`, `anndata_to_df`, `df_to_anndata`, `move_to_obs`, `move_to_x` ([#1016](https://github.com/theislab/ehrapy/pull/1016)) [@eroell](https://github.com/eroell)
 - remove deprecated `ep.dt` (moved to `ehrdata`) ([#1016](https://github.com/theislab/ehrapy/pull/1016)) [@eroell](https://github.com/eroell)
 - remove deprecated `ep.io` (moved to `ehrdata`): `df_to_anndata`, `read_csv`, `read_fhir`, `read_h5ad`, `write` ([#1016](https://github.com/theislab/ehrapy/pull/1016)) [@eroell](https://github.com/eroell)
-
 
 ## v0.13.1
 
