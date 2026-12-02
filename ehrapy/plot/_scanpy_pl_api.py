@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from functools import partial
+from importlib import import_module
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -9,11 +10,25 @@ import ehrdata as ed
 import scanpy as sc
 from fast_array_utils.conv import to_dense
 from fast_array_utils.types import DaskArray
-from scanpy.plotting import DotPlot, MatrixPlot, StackedViolin
 
 from ehrapy._compat import _as_scanpy_input, _materialize, _raise_if_3D, function_2D_only
 from ehrapy.get._get import _over_time
 from ehrapy.plot._docs import _doc_params, doc_plot_params
+
+
+def _legacy_plotting():
+    """Resolve the plotting API matching the signatures of these wrappers."""
+    if (legacy := getattr(sc.pl, "legacy", None)) is not None:
+        return legacy
+    if getattr(sc.settings, "preset", None) == "scanpy-v2-preview":
+        return import_module("scanpy_v1_plotting")
+    return sc.pl
+
+
+_plotting = _legacy_plotting()
+DotPlot = _plotting.DotPlot
+MatrixPlot = _plotting.MatrixPlot
+StackedViolin = _plotting.StackedViolin
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -119,7 +134,7 @@ def scatter(
         colors = [color] if isinstance(color, str) else list(color or ())
         edata, layers = _over_time(edata, [x, y, *colors], layer=layers)
     scatter_partial = partial(
-        sc.pl.scatter,
+        _legacy_plotting().scatter,
         x=x,
         y=y,
         use_raw=False,
@@ -242,7 +257,7 @@ def heatmap(
         .. image:: /_static/docstring_previews/heatmap.png
     """
     heatmap_partial = partial(
-        sc.pl.heatmap,
+        _legacy_plotting().heatmap,
         var_names=var_names,
         use_raw=False,
         log=log,
@@ -396,7 +411,7 @@ def dotplot(
         .. image:: /_static/docstring_previews/dotplot.png
     """
     dotplot_partial = partial(
-        sc.pl.dotplot,
+        _legacy_plotting().dotplot,
         var_names=var_names,
         use_raw=False,
         log=log,
@@ -497,7 +512,7 @@ def tracksplot(
         .. image:: /_static/docstring_previews/tracksplot.png
     """
     tracksplot_partial = partial(
-        sc.pl.tracksplot,
+        _legacy_plotting().tracksplot,
         var_names=var_names,
         use_raw=False,
         log=log,
@@ -583,7 +598,7 @@ def violin(
     if groupby is not None:
         kwds.setdefault("legend", False)
     violin_partial = partial(
-        sc.pl.violin,
+        _legacy_plotting().violin,
         keys=keys,
         log=log,
         use_raw=False,
@@ -720,7 +735,7 @@ def stacked_violin(
         .. image:: /_static/docstring_previews/stacked_violin.png
     """
     stacked_vio_partial = partial(
-        sc.pl.stacked_violin,
+        _legacy_plotting().stacked_violin,
         var_names=var_names,
         log=log,
         use_raw=False,
@@ -853,7 +868,7 @@ def matrixplot(
         .. image:: /_static/docstring_previews/matrixplot.png
     """
     matrix_partial = partial(
-        sc.pl.matrixplot,
+        _legacy_plotting().matrixplot,
         var_names=var_names,
         use_raw=False,
         log=log,
@@ -919,7 +934,7 @@ def clustermap(
     Preview:
         .. image:: /_static/docstring_previews/clustermap.png
     """
-    clustermap_partial = partial(sc.pl.clustermap, use_raw=False, show=show, **kwds)
+    clustermap_partial = partial(_legacy_plotting().clustermap, use_raw=False, show=show, **kwds)
 
     return clustermap_partial(_as_scanpy_input(edata), obs_keys=obs_keys)
 
@@ -966,7 +981,7 @@ def ranking(
         >>> ep.pp.pca(edata)
         >>> ep.pl.ranking(edata, "varm", "PCs", indices=[0, 1, 2])
     """
-    return sc.pl.ranking(
+    return _legacy_plotting().ranking(
         edata,
         attr=attr,
         keys=keys,
@@ -1025,7 +1040,7 @@ def dendrogram(
         _raise_if_3D(edata.X, "dendrogram", "edata.X")
 
     dendrogram_partial = partial(
-        sc.pl.dendrogram,
+        _legacy_plotting().dendrogram,
         dendrogram_key=dendrogram_key,
         orientation=orientation,
         remove_labels=remove_labels,
@@ -1069,7 +1084,7 @@ def pca(
         .. image:: /_static/docstring_previews/pca.png
     """
     pca_partial = partial(
-        sc.pl.pca,
+        _legacy_plotting().pca,
         use_raw=False,
         annotate_var_explained=annotate_var_explained,
         show=show,
@@ -1108,7 +1123,7 @@ def pca_loadings(
     Preview:
         .. image:: /_static/docstring_previews/pca_loadings.png
     """
-    return sc.pl.pca_loadings(edata, components=components, include_lowest=include_lowest, n_points=n_points, show=show)
+    return _legacy_plotting().pca_loadings(edata, components=components, include_lowest=include_lowest, n_points=n_points, show=show)
 
 
 def pca_variance_ratio(
@@ -1137,7 +1152,7 @@ def pca_variance_ratio(
     Preview:
         .. image:: /_static/docstring_previews/pca_variance_ratio.png
     """
-    return sc.pl.pca_variance_ratio(edata, n_pcs=n_pcs, log=log, show=show)
+    return _legacy_plotting().pca_variance_ratio(edata, n_pcs=n_pcs, log=log, show=show)
 
 
 @function_2D_only(var_keys=("color",))
@@ -1168,7 +1183,7 @@ def pca_overview(edata: EHRData, **params) -> None:  # pragma: no cover
 
         .. image:: /_static/docstring_previews/pca_overview_3.png
     """
-    return sc.pl.pca_overview(_as_scanpy_input(edata), use_raw=False, **params)
+    return _legacy_plotting().pca_overview(_as_scanpy_input(edata), use_raw=False, **params)
 
 
 @function_2D_only(var_keys=("color",))
@@ -1206,7 +1221,7 @@ def tsne(edata: EHRData, **kwargs) -> Figure | Axes | list[Axes] | None:  # prag
         .. image:: /_static/docstring_previews/tsne_3.png
 
     """
-    return sc.pl.tsne(_as_scanpy_input(edata), use_raw=False, **kwargs)
+    return _legacy_plotting().tsne(_as_scanpy_input(edata), use_raw=False, **kwargs)
 
 
 @function_2D_only(var_keys=("color",))
@@ -1243,7 +1258,7 @@ def umap(edata: EHRData, **kwargs) -> Figure | Axes | list[Axes] | None:  # prag
 
         .. image:: /_static/docstring_previews/umap_3.png
     """
-    return sc.pl.umap(_as_scanpy_input(edata), use_raw=False, **kwargs)
+    return _legacy_plotting().umap(_as_scanpy_input(edata), use_raw=False, **kwargs)
 
 
 @function_2D_only(var_keys=("color",))
@@ -1267,7 +1282,7 @@ def diffmap(edata: EHRData, **kwargs) -> Figure | Axes | list[Axes] | None:  # p
     Preview:
         .. image:: /_static/docstring_previews/diffmap.png
     """
-    return sc.pl.diffmap(_as_scanpy_input(edata), use_raw=False, **kwargs)
+    return _legacy_plotting().diffmap(_as_scanpy_input(edata), use_raw=False, **kwargs)
 
 
 @function_2D_only(var_keys=("color",))
@@ -1305,7 +1320,7 @@ def draw_graph(
 
         .. image:: /_static/docstring_previews/draw_graph_2.png
     """
-    return sc.pl.draw_graph(_as_scanpy_input(edata), layout=layout, use_raw=False, **kwargs)
+    return _legacy_plotting().draw_graph(_as_scanpy_input(edata), layout=layout, use_raw=False, **kwargs)
 
 
 @function_2D_only(var_keys=("color",))
@@ -1433,7 +1448,7 @@ def embedding(
         .. image:: /_static/docstring_previews/embedding.png
     """
     embedding_partial = partial(
-        sc.pl.embedding,
+        _legacy_plotting().embedding,
         basis=basis,
         mask_obs=mask_obs,
         use_raw=False,
@@ -1553,7 +1568,7 @@ def embedding_density(
     Preview:
         .. image:: /_static/docstring_previews/embedding_density.png
     """
-    return sc.pl.embedding_density(
+    return _legacy_plotting().embedding_density(
         edata,
         basis=basis,
         key=key,
@@ -1613,7 +1628,7 @@ def dpt_groups_pseudotime(
     Preview:
         .. image:: /_static/docstring_previews/dpt_groups_pseudotime.png
     """
-    return sc.pl.dpt_groups_pseudotime(
+    return _legacy_plotting().dpt_groups_pseudotime(
         adata=edata, color_map=color_map, palette=palette, show=show, marker=marker, return_fig=return_fig
     )
 
@@ -1654,7 +1669,7 @@ def dpt_timeseries(
     Preview:
         .. image:: /_static/docstring_previews/dpt_timeseries.png
     """
-    sc.pl.dpt_timeseries(
+    _legacy_plotting().dpt_timeseries(
         adata=_as_scanpy_input(edata, dense=True), color_map=color_map, as_heatmap=as_heatmap, marker=marker, show=show
     )
 
@@ -1781,7 +1796,7 @@ def paga(
     Preview:
         .. image:: /_static/docstring_previews/paga.png
     """
-    return sc.pl.paga(
+    return _legacy_plotting().paga(
         adata=_as_scanpy_input(edata),
         threshold=threshold,
         color=color,
@@ -1893,7 +1908,7 @@ def paga_path(
         adata = ed.EHRData(X, obs=edata.obs, var=edata.var.loc[var_names])
         adata.uns = edata.uns
         edata = adata
-    return sc.pl.paga_path(
+    return _legacy_plotting().paga_path(
         adata=_as_scanpy_input(edata),
         nodes=nodes,
         keys=keys,
@@ -1986,7 +2001,7 @@ def paga_compare(
     Returns:
         A list of :class:`~matplotlib.axes.Axes` if `show` is `False`.
     """
-    return sc.pl.paga_compare(
+    return _legacy_plotting().paga_compare(
         adata=_as_scanpy_input(edata),
         basis=basis,
         edges=edges,
@@ -2057,7 +2072,7 @@ def rank_features_groups(
     Preview:
         .. image:: /_static/docstring_previews/rank_features_groups.png
     """
-    return sc.pl.rank_genes_groups(
+    return _legacy_plotting().rank_genes_groups(
         adata=edata,
         groups=groups,
         n_genes=n_features,
@@ -2125,7 +2140,7 @@ def rank_features_groups_violin(
 
         .. image:: /_static/docstring_previews/rank_features_groups_violin_4.png
     """
-    return sc.pl.rank_genes_groups_violin(
+    return _legacy_plotting().rank_genes_groups_violin(
         adata=_as_scanpy_input(edata),
         groups=groups,
         n_genes=n_features,
@@ -2189,7 +2204,7 @@ def rank_features_groups_stacked_violin(
     Preview:
         .. image:: /_static/docstring_previews/rank_features_groups_stacked_violin.png
     """
-    return sc.pl.rank_genes_groups_stacked_violin(
+    return _legacy_plotting().rank_genes_groups_stacked_violin(
         adata=_as_scanpy_input(edata),
         use_raw=False,
         groups=groups,
@@ -2244,7 +2259,7 @@ def rank_features_groups_heatmap(
     Preview:
         .. image:: /_static/docstring_previews/rank_features_groups_heatmap.png
     """
-    return sc.pl.rank_genes_groups_heatmap(
+    return _legacy_plotting().rank_genes_groups_heatmap(
         adata=_as_scanpy_input(edata),
         use_raw=False,
         groups=groups,
@@ -2310,7 +2325,7 @@ def rank_features_groups_dotplot(
     if values_to_plot is None:
         kwds.setdefault("colorbar_title", "Mean value in group")
     kwds.setdefault("size_title", "Fraction of observations\nin group (%)")
-    return sc.pl.rank_genes_groups_dotplot(
+    return _legacy_plotting().rank_genes_groups_dotplot(
         adata=_as_scanpy_input(edata),
         use_raw=False,
         groups=groups,
@@ -2376,7 +2391,7 @@ def rank_features_groups_matrixplot(
         .. image:: /_static/docstring_previews/rank_features_groups_matrixplot.png
 
     """
-    return sc.pl.rank_genes_groups_matrixplot(
+    return _legacy_plotting().rank_genes_groups_matrixplot(
         adata=_as_scanpy_input(edata),
         use_raw=False,
         groups=groups,
@@ -2432,7 +2447,7 @@ def rank_features_groups_tracksplot(
     Preview:
         .. image:: /_static/docstring_previews/rank_features_groups_tracksplot.png
     """
-    return sc.pl.rank_genes_groups_tracksplot(
+    return _legacy_plotting().rank_genes_groups_tracksplot(
         adata=_as_scanpy_input(edata),
         use_raw=False,
         groups=groups,
