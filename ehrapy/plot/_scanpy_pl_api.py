@@ -1123,7 +1123,9 @@ def pca_loadings(
     Preview:
         .. image:: /_static/docstring_previews/pca_loadings.png
     """
-    return _legacy_plotting().pca_loadings(edata, components=components, include_lowest=include_lowest, n_points=n_points, show=show)
+    return _legacy_plotting().pca_loadings(
+        edata, components=components, include_lowest=include_lowest, n_points=n_points, show=show
+    )
 
 
 def pca_variance_ratio(
