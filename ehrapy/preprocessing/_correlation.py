@@ -180,14 +180,15 @@ def variable_correlations(
     # Multiple testing correction
     if correction_method != "none":
         indices = np.triu_indices(n_vars, k=1)
-        pvals_upper = pval_mtx[indices]
+        # pairs with a constant variable have no p-value, which some corrections would spread to all other pairs
+        pvals_upper = np.nan_to_num(pval_mtx[indices], nan=1.0)
 
         _, pval_corrected, _, _ = multipletests(pvals_upper, alpha=alpha, method=correction_method)
         sig_mtx = np.zeros((n_vars, n_vars), dtype=bool)
         np.fill_diagonal(sig_mtx, True)
 
         for idx, (i, j) in enumerate(zip(*indices, strict=False)):
-            is_sig = pval_corrected[idx] < alpha
+            is_sig = pval_corrected[idx] < alpha and not np.isnan(corr_mtx[i, j])
             sig_mtx[i, j] = is_sig
             sig_mtx[j, i] = is_sig
     else:

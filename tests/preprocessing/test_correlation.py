@@ -57,6 +57,25 @@ def test_compute_variable_correlations_errors(edata_blobs_timeseries_small, edat
 
 
 @pytest.mark.filterwarnings("ignore::scipy.stats.ConstantInputWarning")
+@pytest.mark.parametrize("undefined", ["constant", "two_observations"])
+@pytest.mark.parametrize("correction_method", ["bonferroni", "fdr_bh", "fdr_tsbh", "holm", "none"])
+def test_variable_correlations_undefined_variable(correction_method, undefined, rng):
+    # many related variables, because "fdr_tsbh" can then correct even a p-value of 1 to below alpha
+    X = rng.normal(size=(50, 1)) + rng.normal(scale=0.1, size=(50, 41))
+    if undefined == "constant":
+        X[:, -1] = 1
+    else:
+        X[2:, -1] = np.nan
+    edata = ed.EHRData(X=X, var=pd.DataFrame(index=[f"var_{i}" for i in range(41)]))
+
+    corr_df, _, sig_df = ep.pp.variable_correlations(edata, correction_method=correction_method)
+
+    assert corr_df.iloc[:-1, -1].isna().all()
+    assert sig_df.iloc[:-1, :-1].all(axis=None)
+    assert not sig_df.iloc[:-1, -1].any()
+
+
+@pytest.mark.filterwarnings("ignore::scipy.stats.ConstantInputWarning")
 @pytest.mark.filterwarnings("ignore:Mean of empty slice:RuntimeWarning")
 @pytest.mark.array_type(skip=Flags.Disk | Flags.Gpu)
 @pytest.mark.parametrize("ndim", [2, 3])
