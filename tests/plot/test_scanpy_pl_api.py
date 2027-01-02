@@ -1,4 +1,6 @@
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import ehrdata as ed
@@ -7,6 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+import scanpy as sc
 from ehrdata.core.constants import DEFAULT_TEM_LAYER_NAME, FEATURE_TYPE_KEY, NUMERIC_TAG
 from testing.fast_array_utils import Flags
 
@@ -29,6 +32,39 @@ def test_scatter_plot(mimic_2, check_same_image):
         base_path=f"{_TEST_IMAGE_PATH}/scatter_scanpy_plt",
     )
     plt.close("all")
+
+
+def test_import_ehrapy_with_scanpy_v2_preview_enabled():
+    if not hasattr(sc.settings, "preset"):
+        pytest.skip("Scanpy v2 preview requires Scanpy 1.13 or later.")
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import scanpy as sc; sc.settings.preset = 'scanpy-v2-preview'; import ehrapy",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_scatter_plot_with_scanpy_v2_preview(mimic_2):
+    if not hasattr(sc.settings, "preset"):
+        pytest.skip("Scanpy v2 preview requires Scanpy 1.13 or later.")
+
+    previous_preset = sc.settings.preset
+    try:
+        sc.settings.preset = "scanpy-v2-preview"
+        edata_subset = mimic_2[:, ["age", "icu_los_day"]].copy()
+        ax = ep.pl.scatter(edata_subset, x="age", y="icu_los_day", color="#fe57a1", show=False)
+        assert ax is not None
+    finally:
+        sc.settings.preset = previous_preset
+        plt.close("all")
 
 
 def test_scatter_plot_3D(edata_blob_small):
