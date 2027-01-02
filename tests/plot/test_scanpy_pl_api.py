@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+from importlib.util import find_spec
 from pathlib import Path
 
 import ehrdata as ed
@@ -34,9 +35,20 @@ def test_scatter_plot(mimic_2, check_same_image):
     plt.close("all")
 
 
-def test_import_ehrapy_with_scanpy_v2_preview_enabled():
+def _require_scanpy_v2_preview():
     if not hasattr(sc.settings, "preset"):
         pytest.skip("Scanpy v2 preview requires Scanpy 1.13 or later.")
+
+    missing = [name for name in ("hv_anndata", "illico") if find_spec(name) is None]
+    if missing:
+        pytest.skip(
+            "Scanpy v2 preview requires optional dependencies "
+            f"{', '.join(missing)}; install them with scanpy[scanpy2]."
+        )
+
+
+def test_import_ehrapy_with_scanpy_v2_preview_enabled():
+    _require_scanpy_v2_preview()
 
     result = subprocess.run(
         [
@@ -53,8 +65,7 @@ def test_import_ehrapy_with_scanpy_v2_preview_enabled():
 
 
 def test_scatter_plot_with_scanpy_v2_preview(mimic_2):
-    if not hasattr(sc.settings, "preset"):
-        pytest.skip("Scanpy v2 preview requires Scanpy 1.13 or later.")
+    _require_scanpy_v2_preview()
 
     previous_preset = sc.settings.preset
     try:
