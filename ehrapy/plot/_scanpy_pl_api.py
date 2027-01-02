@@ -10,6 +10,10 @@ import ehrdata as ed
 import scanpy as sc
 from fast_array_utils.conv import to_dense
 from fast_array_utils.types import DaskArray
+from ehrapy._compat import _as_scanpy_input, _materialize, _raise_if_3D, function_2D_only
+from ehrapy.get._get import _over_time
+from ehrapy.plot._docs import _doc_params, doc_plot_params
+
 # Keep the plotting wrappers on Scanpy's matplotlib API, even when the v2 preset is active.
 # Scanpy 1.13 exposes it as `scanpy.plotting.legacy`; Scanpy 1.14 moved it to
 # the standalone `scanpy_v1_plotting` package. Older Scanpy versions use `sc.pl` directly.
@@ -24,9 +28,6 @@ DotPlot = _sc_pl.DotPlot
 MatrixPlot = _sc_pl.MatrixPlot
 StackedViolin = _sc_pl.StackedViolin
 
-from ehrapy._compat import _as_scanpy_input, _materialize, _raise_if_3D, function_2D_only
-from ehrapy.get._get import _over_time
-from ehrapy.plot._docs import _doc_params, doc_plot_params
 
 if TYPE_CHECKING:
     from pathlib import Path
