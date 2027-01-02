@@ -42,8 +42,7 @@ def _require_scanpy_v2_preview():
     missing = [name for name in ("hv_anndata", "illico") if find_spec(name) is None]
     if missing:
         pytest.skip(
-            "Scanpy v2 preview requires optional dependencies "
-            f"{', '.join(missing)}; install them with scanpy[scanpy2]."
+            f"Scanpy v2 preview requires optional dependencies {', '.join(missing)}; install them with scanpy[scanpy2]."
         )
 
 
