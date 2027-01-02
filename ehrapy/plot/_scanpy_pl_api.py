@@ -10,6 +10,7 @@ import ehrdata as ed
 import scanpy as sc
 from fast_array_utils.conv import to_dense
 from fast_array_utils.types import DaskArray
+
 from ehrapy._compat import _as_scanpy_input, _materialize, _raise_if_3D, function_2D_only
 from ehrapy.get._get import _over_time
 from ehrapy.plot._docs import _doc_params, doc_plot_params
@@ -1122,7 +1123,9 @@ def pca_loadings(
     Preview:
         .. image:: /_static/docstring_previews/pca_loadings.png
     """
-    return _sc_pl.pca_loadings(edata, components=components, include_lowest=include_lowest, n_points=n_points, show=show)
+    return _sc_pl.pca_loadings(
+        edata, components=components, include_lowest=include_lowest, n_points=n_points, show=show
+    )
 
 
 def pca_variance_ratio(
